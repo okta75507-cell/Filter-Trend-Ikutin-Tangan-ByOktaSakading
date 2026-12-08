@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Efek Gerakan Tangan</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
+video,canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+video{transform:scaleX(-1)}
+canvas{pointer-events:none}
+#infoBtn{right:56px}
+#info{position:fixed;inset:0;z-index:6;background:#0d0e1afa;display:none;flex-direction:column;align-items:center;gap:14px;padding:20px 20px 40px;overflow:auto}
+#info.on{display:flex}
+#info h1{font-size:24px;margin-top:6px}
+.box{width:100%;max-width:400px;background:#1b1e36;border:1px solid #343a66;border-radius:16px;padding:14px 16px;font-size:14px}
+.box h2{font-size:15px;margin-bottom:8px;color:#ff7b95}
+.box table{width:100%;border-collapse:collapse}
+.box td{padding:4px 0;vertical-align:top}.box td:first-child{opacity:.7;width:42%}
+.box ul{opacity:1;max-width:none;gap:6px;font-size:14px}
+.box textarea,.box input{width:100%;background:#0d0e1a;color:#fff;border:1px solid #343a66;border-radius:10px;padding:10px;font:inherit;margin-bottom:8px}
+.box textarea{min-height:90px;resize:vertical}
+.btn{background:#fe2c55;color:#fff;border:0;border-radius:22px;padding:10px 24px;font-size:15px;font-weight:700;cursor:pointer}
+.btn.g{background:#2a2f55}
+#fbmsg{font-size:13px;margin-top:8px;color:#9fe3a7;min-height:16px}
+#fblist{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.fb{background:#0d0e1a;border-radius:10px;padding:8px 10px;font-size:13px}
+.fb small{display:block;opacity:.6;margin-bottom:2px}
+#chip{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;background:#000a;border-radius:16px;padding:6px 12px;font-size:14px;z-index:3}
+#help,#infoBtn{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:18px;cursor:pointer}
+#tut{position:fixed;inset:0;z-index:5;background:#0d0e1af2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center;overflow:auto}
+#tut.off{display:none}
+#tut h1{font-size:26px}
+#tut .sub{opacity:.75;font-size:15px;max-width:380px}
+.cards{display:flex;flex-direction:column;gap:10px;width:100%;max-width:380px}
+.card{display:flex;align-items:center;gap:14px;background:#1b1e36;border:1px solid #343a66;border-radius:16px;padding:12px 16px;text-align:left}
+.card .e{font-size:40px}
+.card b{display:block;font-size:17px}
+.card span{font-size:13px;opacity:.75}
+ul{list-style:none;font-size:13px;opacity:.8;max-width:380px;display:flex;flex-direction:column;gap:4px}
+#go{background:#fe2c55;color:#fff;border:0;border-radius:28px;padding:14px 36px;font-size:18px;font-weight:700;cursor:pointer}
+#err{color:#ffb4b4;font-size:14px;max-width:380px;min-height:18px}
+</style>
+</head>
+<body>
+<video id="v" playsinline muted></video>
+<canvas id="c"></canvas>
+<canvas id="tint"></canvas>
+<div id="chip">Siap</div>
+<button id="help" title="Tutorial">?</button>
+<button id="infoBtn" title="Info pembuat">ℹ️</button>
+
+<div id="info">
+  <h1>Info Pembuat</h1>
+  <div class="box">
+    <h2>👤 Tentang</h2>
+    <table>
+      <tr><td>Pembuat</td><td>Okta</td></tr>
+      <tr><td>Kelas</td><td>8C</td></tr>
+      <tr><td>Tanggal dibuat</td><td>8 Desember 2026</td></tr>
+    </table>
+  </div>
+  <div class="box">
+    <h2>✨ Fitur</h2>
+    <ul>
+      <li>📷 Kamera layar penuh</li>
+      <li>✋ Deteksi gerakan tangan secara langsung (sampai dua tangan)</li>
+      <li>👎 Jempol ke bawah: awan dan hujan</li>
+      <li>🫶 Hati dua tangan: hati muncul dan melayang dari tanganmu</li>
+      <li>🤘 Tanda DJ: laser merah, biru, hijau, kuning</li>
+      <li>📖 Tutorial cara pakai sebelum kamera menyala</li>
+      <li>🔒 Video tetap di perangkatmu dan tidak dikirim ke mana pun</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h2>💬 Beri Saran / Kritik</h2>
+    <input id="fbname" placeholder="Namamu (boleh dikosongkan)" maxlength="40">
+    <textarea id="fbtext" placeholder="Tulis saran atau kritikmu di sini…" maxlength="500"></textarea>
+    <button class="btn" id="fbsend">Kirim</button>
+    <div id="fbmsg"></div>
+    <div id="fblist"></div>
+  </div>
+  <button class="btn g" id="infoClose">Tutup</button>
+</div>
+
+<div id="tut">
+  <h1>Cara Pakai</h1>
+  <p class="sub">Tunjukkan gerakan tangan ke kamera, efeknya muncul otomatis.</p>
+  <div class="cards">
+    <div class="card"><div class="e">👎</div><div><b>Jempol ke bawah</b><span>Awan muncul dan hujan turun. Genggam empat jari lainnya.</span></div></div>
+    <div class="card"><div class="e">🫶</div><div><b>Hati dengan dua tangan</b><span>Temukan ujung jempol dan ujung telunjuk kedua tangan. Hati muncul di tanganmu.</span></div></div>
+    <div class="card"><div class="e">🤘</div><div><b>Tanda DJ</b><span>Angkat telunjuk dan kelingking. Laser merah, biru, hijau, kuning menyala.</span></div></div>
+  </div>
+  <ul>
+    <li>💡 Pakai ruangan yang terang</li>
+    <li>📏 Taruh tanganmu sejauh sekitar satu lengan dari kamera</li>
+    <li>🌐 Perlu internet untuk memuat model deteksi tangan</li>
+    <li>🔒 Izinkan akses kamera saat browser meminta</li>
+  </ul>
+  <button id="go">📷 Mulai Kamera</button>
+  <button class="btn g" id="infoBtn2">ℹ️ Info pembuat</button>
+  <div id="err"></div>
+</div>
+
+<script type="module">
+import {HandLandmarker,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const $=s=>document.querySelector(s);
+const v=$('#v'),c=$('#c'),tint=$('#tint');
+const ctx=c.getContext('2d'),tx=tint.getContext('2d');
+let W=0,H=0,stream=null,landmarker=null,t0=performance.now();
+
+function fit(){W=c.width=tint.width=innerWidth;H=c.height=tint.height=innerHeight}
+addEventListener('resize',fit);fit();
+
+// ---- kamera + tutorial ----
+$('#help').onclick=()=>$('#tut').classList.remove('off');
+$('#go').onclick=async()=>{
+  const e=$('#err');e.textContent='';
+  if(stream){$('#tut').classList.add('off');return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    e.textContent='Kamera diblokir di sini. Buka index.html langsung di Chrome atau Safari, bukan dari pratinjau.';return;
+  }
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+    v.srcObject=stream;await v.play();
+    $('#tut').classList.add('off');
+  }catch(err){
+    e.textContent=err.name==='NotAllowedError'
+      ?'Izin kamera ditolak. Izinkan kamera di pengaturan browser lalu coba lagi.'
+      :'Kamera gagal dibuka ('+err.name+').';
+  }
+};
+
+// ---- info pembuat + saran/kritik ----
+const KEY='saran-kritik-v1';
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}};
+function renderFb(){
+  const box=$('#fblist');box.textContent='';
+  for(const f of load().slice(-5).reverse()){
+    const d=document.createElement('div');d.className='fb';
+    const sm=document.createElement('small');sm.textContent=(f.n||'Anonim')+' · '+f.t;
+    const p=document.createElement('div');p.textContent=f.m;
+    d.append(sm,p);box.append(d);
+  }
+}
+const openInfo=()=>{$('#info').classList.add('on');renderFb()};
+$('#infoBtn').onclick=openInfo;$('#infoBtn2').onclick=openInfo;
+$('#infoClose').onclick=()=>$('#info').classList.remove('on');
+$('#fbsend').onclick=()=>{
+  const m=$('#fbtext').value.trim(),msg=$('#fbmsg');
+  if(!m){msg.style.color='#ffb4b4';msg.textContent='Tulis dulu sarannya ya.';return}
+  const all=load();
+  all.push({n:$('#fbname').value.trim(),m,t:new Date().toLocaleString('id-ID')});
+  try{localStorage.setItem(KEY,JSON.stringify(all))}catch(e){}
+  $('#fbtext').value='';msg.style.color='#9fe3a7';msg.textContent='Terima kasih atas masukannya! 🙏';
+  renderFb();
+};
+
+// ---- efek ----
+const drops=Array.from({length:180},()=>({x:Math.random(),y:Math.random(),l:.03+Math.random()*.05,s:.6+Math.random()*.8}));
+let hearts=[],hpos=null,hsize=60;
+function cloud(){
+  const puffs=[[.1,.02,.16],[.28,.05,.18],[.5,.03,.2],[.72,.05,.18],[.9,.02,.16],[.2,0,.14],[.62,0,.15]];
+  for(const[px,py,pr] of puffs){
+    const x=px*W,y=py*H*.6+6,r=pr*Math.min(W,H*.6);
+    const g=ctx.createRadialGradient(x,y-r*.3,r*.1,x,y,r);
+    g.addColorStop(0,'#fff');g.addColorStop(.7,'#e6ebf2');g.addColorStop(1,'#b9c3d1');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  }
+}
+function rain(){
+  ctx.strokeStyle='rgba(235,242,255,.65)';ctx.lineWidth=1.5;ctx.beginPath();
+  for(const d of drops){
+    d.y+=d.s*.02;if(d.y>1.05){d.y=.05;d.x=Math.random()}
+    ctx.moveTo(d.x*W,d.y*H);ctx.lineTo(d.x*W-2,(d.y+d.l)*H);
+  }
+  ctx.stroke();
+}
+function heart(x,y,s,rot,a){
+  ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.scale(s,s);ctx.globalAlpha=a;
+  const g=ctx.createRadialGradient(-.2,-.3,.1,0,0,1.2);
+  g.addColorStop(0,'#ff6b6b');g.addColorStop(.6,'#e0141e');g.addColorStop(1,'#8e0710');
+  ctx.fillStyle=g;ctx.beginPath();
+  ctx.moveTo(0,.9);ctx.bezierCurveTo(-1.3,.1,-1,-.9,0,-.4);ctx.bezierCurveTo(1,-.9,1.3,.1,0,.9);ctx.fill();
+  ctx.restore();
+}
+function heartsFx(){
+  if(!hpos)return;
+  const cx=hpos.x,cy=hpos.y,sz=hsize;
+  if(Math.random()<.6)hearts.push({x:cx+(Math.random()-.5)*sz*1.6,y:cy+(Math.random()-.5)*sz*.8,
+    s:sz*(.12+Math.random()*.2),vx:(Math.random()-.5)*1.2,vy:-(.8+Math.random()*1.6),r:(Math.random()-.5)*.6,w:Math.random()*6,life:1});
+  hearts=hearts.filter(h=>h.life>0);
+  for(const h of hearts){h.x+=h.vx+Math.sin(h.w)*.5;h.y+=h.vy;h.w+=.08;h.life-=.012;heart(h.x,h.y,h.s,h.r,Math.max(h.life,0))}
+  heart(cx,cy,sz*.45*(1+Math.sin(performance.now()/130)*.08),0,.95);
+}
+const COL=['#ff2d2d','#2d6bff','#2dff5a','#ffe62d'];
+function dj(tm){
+  tx.clearRect(0,0,W,H);
+  tx.fillStyle='rgba(0,0,0,.4)';tx.fillRect(0,0,W,H);
+  tx.globalCompositeOperation='lighter';tx.lineCap='round';
+  const base=Math.floor(tm*2.5);
+  tx.fillStyle=COL[base%4];tx.globalAlpha=.13;tx.fillRect(0,0,W,H);
+  for(let i=0;i<12;i++){
+    const col=COL[(i+base)%4],ox=(i/11)*W,ang=Math.sin(tm*1.6+i*.8)*.55;
+    const ex=ox+Math.sin(ang)*H*1.2,ey=H*(.5+.5*Math.cos(ang));
+    tx.strokeStyle=col;tx.shadowColor=col;tx.shadowBlur=20;tx.lineWidth=2.5;
+    tx.globalAlpha=.9;tx.beginPath();tx.moveTo(ox,0);tx.lineTo(ex,ey);tx.stroke();
+  }
+  tx.globalCompositeOperation='source-over';tx.shadowBlur=0;tx.globalAlpha=1;
+}
+
+// ---- deteksi tangan ----
+const hold={rain:0,hearts:0,dj:0};let gNow='none',lastRun=0;
+const D=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
+function toCanvas(p){
+  const vw=v.videoWidth||1,vh=v.videoHeight||1,k=Math.max(W/vw,H/vh);
+  return {x:W-(p.x*vw*k+(W-vw*k)/2),y:p.y*vh*k+(H-vh*k)/2,k,vw};
+}
+async function initHands(){
+  $('#chip').textContent='Memuat deteksi tangan…';
+  try{
+    const fs=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:2});
+    try{landmarker=await HandLandmarker.createFromOptions(fs,opt('GPU'))}
+    catch(e){landmarker=await HandLandmarker.createFromOptions(fs,opt('CPU'))}
+    $('#chip').textContent='Tunjukkan tanganmu ✋';
+  }catch(e){$('#chip').textContent='Model gagal dimuat. Cek internet lalu muat ulang.'}
+}
+initHands();
+const ext=(h,tip,mcp)=>D(h[tip],h[0])/D(h[mcp],h[0])>1.5;
+function classify(hands){
+  const sz=h=>D(h[0],h[9]);
+  if(hands.length>=2){
+    const [a,b]=hands,s=(sz(a)+sz(b))/2;
+    if(D(a[4],b[4])<.7*s&&D(a[8],b[8])<.8*s)return 'hearts';
+  }
+  for(const h of hands){
+    const i=ext(h,8,5),m=ext(h,12,9),r=ext(h,16,13),p=ext(h,20,17),s=sz(h);
+    if(i&&p&&!m&&!r)return 'dj';
+    const dy=h[4].y-h[5].y,dx=Math.abs(h[4].x-h[2].x);
+    if(!i&&!m&&!r&&!p&&dy>.3*s&&(h[4].y-h[2].y)>dx)return 'rain';
+  }
+  return 'none';
+}
+const LABEL={rain:'👎 Hujan',hearts:'🫶 Hati',dj:'🤘 DJ'};
+function detect(now){
+  if(!landmarker||!stream||v.readyState<2||now-lastRun<40)return;
+  lastRun=now;
+  let res;try{res=landmarker.detectForVideo(v,now)}catch(e){return}
+  const hs=res.landmarks||[],g=classify(hs);
+  if(g==='hearts'&&hs.length>=2){
+    const pts=[4,8].flatMap(i=>[hs[0][i],hs[1][i]]).map(toCanvas);
+    const x=pts.reduce((t,p)=>t+p.x,0)/pts.length,y=pts.reduce((t,p)=>t+p.y,0)/pts.length;
+    const span=Math.hypot(hs[0][0].x-hs[1][0].x,hs[0][0].y-hs[1][0].y)*pts[0].vw*pts[0].k;
+    hsize=Math.max(50,Math.min(span*.9,W*.6));
+    hpos=hpos?{x:hpos.x+(x-hpos.x)*.5,y:hpos.y+(y-hpos.y)*.5}:{x,y};
+  }else if(g!=='hearts'){hpos=null}
+  for(const k in hold)hold[k]=k===g?Math.min(hold[k]+1,12):Math.max(hold[k]-1,0);
+  const best=Object.keys(hold).reduce((x,y)=>hold[x]>=hold[y]?x:y);
+  gNow=hold[best]>=3?best:'none';
+  $('#chip').textContent=gNow!=='none'?LABEL[gNow]:(hs.length?'Tangan terdeteksi':'Tidak ada tangan');
+}
+
+function frame(now){
+  detect(now);
+  const sec=(now-t0)/1000;
+  ctx.clearRect(0,0,W,H);
+  if(gNow==='rain'){rain();cloud()}
+  else if(gNow==='hearts')heartsFx();
+  if(gNow==='dj')dj(sec);else tx.clearRect(0,0,W,H);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
